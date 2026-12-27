@@ -13,3 +13,14 @@ A web support dashboard connected to an n8n workflow with an AI decision agent.
 ## Tech
 
 n8n · AI agents · JavaScript · Google Sheets · Google Drive · Gmail · Telegram · Google Calendar
+
+## Screenshots
+
+Demo data only.
+
+![Dashboard](screenshots/01-dashboard.png)
+![Case approval](screenshots/02-case-approval.png)
+![Analytics](screenshots/03-analytics.png)
+![Submit simulation](screenshots/04-submit-simulation.png)
+
+
