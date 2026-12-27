@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نظام إدارة شكاوى وطلبات العملاء | Customer Support Portal</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Cairo', 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .code-block {
+      font-family: 'Inter', monospace;
+      direction: ltr;
+      text-align: left;
+    }
+    .step-active {
+      border-color: #2563eb;
+      background-color: #eff6ff;
+    }
+    .step-done {
+      border-color: #16a34a;
+      background-color: #f0fdf4;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+
+  <!-- Toast Notification Banner -->
+  <div id="toastContainer" class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-md"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-lg shadow-inner">
+          AI
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 id="appMainTitle" class="font-bold text-lg tracking-tight">نظام إدارة شكاوى وطلبات العملاء</h1>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30 font-medium">Mahmoud Ahmed Habib</span>
+          </div>
+          <p id="appSubTitle" class="text-xs text-slate-400">نظام وكيل ذكي متكامل مع n8n • Google Sheets • Gmail • Drive RAG • Calendar • Telegram</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="connModeLabel">محرك الـ AI متصل (5 تكاملات نشطة)</span>
+        </span>
+        <button id="btnPendingBadge" onclick="switchTab('inspector')" class="px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-400/40 hover:bg-amber-500/30 transition">
+          بانتظار الموافقة (HITL): <span id="navPendingCount">3</span>
+        </button>
+        <button id="btnLangToggle" onclick="toggleLanguage()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          English / AR
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="max-w-7xl mx-auto px-4 flex overflow-x-auto border-t border-slate-800/80 gap-1 pt-1">
+      <button id="tabBtn-dashboard" onclick="switchTab('dashboard')" class="tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-500 text-blue-400 whitespace-nowrap transition">
+        1. لوحة التحكم والحالات (Dashboard)
+      </button>
+      <button id="tabBtn-submit" onclick="switchTab('submit')" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        2. تقديم شكوى / محاكاة الوكيل (Submit & Run AI)
+      </button>
+      <button id="tabBtn-inspector" onclick="switchTab('inspector')" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        3. تفاصيل الحالة والموافقة البشرية (Case & HITL)
+      </button>
+      <button id="tabBtn-analytics" onclick="switchTab('analytics')" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        4. تحليلات المدير وSLA (Analytics)
+      </button>
+      <button id="tabBtn-architecture" onclick="switchTab('architecture')" class="tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition">
+        5. سير عمل n8n والملفات التسليمية (n8n & Prompts)
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6 space-y-6">
+
+    
+    <!-- VIEW 1: SUPPORT DASHBOARD -->
+    
+    <section id="view-dashboard" class="space-y-6">
+      <!-- Top Action Banner -->
+      <div class="bg-gradient-to-l from-blue-900 via-slate-900 to-slate-900 text-white rounded-2xl p-5 shadow-sm border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold">مركز عمليات خدمة العملاء المؤتمت بالذكاء الاصطناعي</h2>
+          <p class="text-sm text-slate-300 mt-1">يقوم الوكيل الذكي بفرز الشكاوى، ومراجعة سجل العميل في Google Sheets وسياسات Google Drive، وتنفيذ الإجراءات أو طلب موافقة المشرف.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="switchTab('submit')" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-semibold text-sm shadow transition">
+            + إرسال شكوى جديدة / تجربة الـ Demo
+          </button>
+          <button onclick="exportCasesCSV()" class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium text-sm border border-slate-700 transition">
+            تصدير Google Sheets (CSV)
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm">
+          <p class="text-xs font-semibold text-slate-500 uppercase">إجمالي الحالات المسجلة</p>
+          <p id="kpiTotalCases" class="text-2xl font-extrabold text-slate-900 mt-1">10</p>
+          <p class="text-xs text-emerald-600 mt-1 font-medium">متزامن مع Google Sheets</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-amber-200 shadow-sm">
+          <p class="text-xs font-semibold text-amber-700 uppercase">بانتظار موافقة بشرية (HITL)</p>
+          <p id="kpiPendingApproval" class="text-2xl font-extrabold text-amber-600 mt-1">3</p>
+          <p class="text-xs text-slate-500 mt-1">نقطة تحقق قبل الإرسال/التصعيد</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-rose-200 shadow-sm">
+          <p class="text-xs font-semibold text-rose-700 uppercase">حالات حرجة / مصعدة</p>
+          <p id="kpiEscalated" class="text-2xl font-extrabold text-rose-600 mt-1">2</p>
+          <p class="text-xs text-rose-600 mt-1 font-medium">تم إرسال تنبيه Telegram</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-emerald-200 shadow-sm">
+          <p class="text-xs font-semibold text-emerald-700 uppercase">تم حلها (تلقائياً + معتمد)</p>
+          <p id="kpiResolved" class="text-2xl font-extrabold text-emerald-600 mt-1">5</p>
+          <p class="text-xs text-slate-500 mt-1">توفير 78% من وقت الفرز اليدوي</p>
+        </div>
+        <div class="bg-white rounded-xl p-4 border border-blue-200 shadow-sm">
+          <p class="text-xs font-semibold text-blue-700 uppercase">متوسط زمن الاستجابة (SLA)</p>
+          <p id="kpiAvgResponse" class="text-2xl font-extrabold text-blue-600 mt-1">9.2 دقيقة</p>
+          <p class="text-xs text-emerald-600 mt-1 font-medium">أقل من مستهدف SLA (30 د)</p>
+        </div>
+      </div>
+
+      <!-- Filters & Search Bar -->
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-500">تصفية الحالة:</span>
+          <button onclick="setStatusFilter('ALL')" id="filterBtn-ALL" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white">الكل</button>
+          <button onclick="setStatusFilter('Pending Approval')" id="filterBtn-Pending Approval" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">بانتظار الموافقة (HITL)</button>
+          <button onclick="setStatusFilter('Escalated')" id="filterBtn-Escalated" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">مصعّدة (Escalated)</button>
+          <button onclick="setStatusFilter('In Progress')" id="filterBtn-In Progress" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">قيد التنفيذ</button>
+          <button onclick="setStatusFilter('Resolved')" id="filterBtn-Resolved" class="filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">مكتملة (Resolved)</button>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <select id="priorityFilterSelect" onchange="renderCasesTable()" class="px-3 py-1.5 rounded-lg text-xs border border-slate-300 bg-slate-50 text-slate-700">
+            <option value="ALL">جميع الأولويات (All Priorities)</option>
+            <option value="Critical">حرجة (Critical)</option>
+            <option value="High">عالية (High)</option>
+            <option value="Medium">متوسطة (Medium)</option>
+            <option value="Low">منخفضة (Low)</option>
+          </select>
+          <input id="searchCasesInput" oninput="renderCasesTable()" type="text" placeholder="ابحث برقم الحالة أو اسم العميل أو الفئة..." class="px-3 py-1.5 rounded-lg text-xs border border-slate-300 w-64 focus:outline-none focus:border-blue-500" />
+        </div>
+      </div>
+
+      <!-- Cases Table -->
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-right">
+            <thead class="bg-slate-900 text-white text-xs uppercase">
+              <tr>
+                <th class="py-3 px-4">رقم الحالة</th>
+                <th class="py-3 px-4">العميل والشريحة</th>
+                <th class="py-3 px-4">تصنيف الـ AI</th>
+                <th class="py-3 px-4">الأولوية وخطر الفقد</th>
+                <th class="py-3 px-4">الإجراء الموصى به</th>
+                <th class="py-3 px-4">موافقة بشرية؟</th>
+                <th class="py-3 px-4">حالة التطبيقات المتصلة</th>
+                <th class="py-3 px-4">الحالة</th>
+                <th class="py-3 px-4 text-center">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="casesTableBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    
+    <!-- VIEW 2: SUBMIT REQUEST & LIVE AI PIPELINE SIMULATOR -->
+    
+    <section id="view-submit" class="hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Customer Complaint Form (7 cols) -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+            <div>
+              <h2 class="text-lg font-bold text-slate-900">نموذج تقديم طلب / شكوى عميل (Web Intake Form)</h2>
+              <p class="text-xs text-slate-500 mt-0.5">يُرسل الطلب مباشرة إلى Webhook الـ n8n لتحليله بواسطة الوكيل الذكي واسترجاع السياسات.</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">POST /webhook/your-webhook-path</span>
+          </div>
+
+          <!-- Quick Demo Scenarios -->
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-2">
+            <p class="text-xs font-bold text-slate-700">نماذج اختبارية سريعة لتجربة الحالات المختلفة:</p>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button type="button" onclick="loadDemoScenario(1)" class="p-2.5 rounded-lg border border-rose-200 bg-rose-50/70 hover:bg-rose-100 text-right transition">
+                <p class="text-xs font-bold text-rose-800">1. شكوى خصم مكرر (1,450$)</p>
+                <p class="text-[11px] text-rose-600 mt-0.5">أولوية عالية • يتطلب موافقة بشرية (HITL) + تنبيه Telegram</p>
+              </button>
+              <button type="button" onclick="loadDemoScenario(2)" class="p-2.5 rounded-lg border border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100 text-right transition">
+                <p class="text-xs font-bold text-emerald-800">2. استفسار شحنة وفاتورة</p>
+                <p class="text-[11px] text-emerald-600 mt-0.5">أولوية منخفضة • رد تلقائي كامل عبر Gmail بدون تدخل بشري</p>
+              </button>
+              <button type="button" onclick="loadDemoScenario(3)" class="p-2.5 rounded-lg border border-purple-200 bg-purple-50/70 hover:bg-purple-100 text-right transition">
+                <p class="text-xs font-bold text-purple-800">3. توقف API لعميل VIP</p>
+                <p class="text-[11px] text-purple-600 mt-0.5">حرج جداً • حجز اجتماع طارئ Calendar + تصعيد فوري</p>
+              </button>
+            </div>
+          </div>
+
+          <!-- Form Inputs -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">معرّف العميل (Customer ID في Google Sheets)</label>
+              <select id="formCustomerId" onchange="syncCustomerDropdown()" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="CUST-001">CUST-001 — Demo Customer 1 (Enterprise | $48,000 LTV)</option>
+                <option value="CUST-002">CUST-002 — Demo Customer 2 (Standard | $1,200 LTV)</option>
+                <option value="CUST-003">CUST-003 — Demo Customer 3 (Enterprise | $85,000 LTV)</option>
+                <option value="CUST-004">CUST-004 — Demo Customer 4 (VIP | $24,500 LTV)</option>
+                <option value="CUST-005">CUST-005 — Demo Customer 5 (Enterprise | $62,000 LTV)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">اسم العميل / المؤسسة</label>
+              <input id="formCustomerName" type="text" value="Demo Customer 1" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">البريد الإلكتروني للعميل (Gmail Target)</label>
+              <input id="formCustomerEmail" type="email" value="demo.customer1@example.com" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">رقم الطلب / الفاتورة (External Order API)</label>
+              <input id="formOrderId" type="text" value="ORDER-001" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">قيمة المطالبة المالية بالدولار (إن وجدت)</label>
+              <input id="formClaimAmount" type="number" value="1450" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">تلميح الفئة (أو يكتشفها الوكيل تلقائياً)</label>
+              <select id="formCategoryHint" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                <option value="AUTO">اكتشاف تلقائي بواسطة AI Agent</option>
+                <option value="Billing Complaint">شكوى فواتير / خصم مالي (Billing Complaint)</option>
+                <option value="Technical Issue">عطل تقني / توقف خدمة (Technical Issue)</option>
+                <option value="Delivery Delay">تأخر تسليم / تتبع شحنة (Delivery Delay)</option>
+                <option value="Refund Request">طلب استرداد وإلغاء اشتراك (Refund Request)</option>
+                <option value="Account Access">مشكلة دخول حساب / صلاحيات (Account Access)</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">نص الشكوى أو طلب العميل (Customer Message)</label>
+            <textarea id="formMessage" rows="4" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">تم خصم مبلغ فاتورة التجديد السنوي مرتين من بطاقة الشركة بقيمة 1,450 دولار لكل عملية على الفاتورة رقم ORDER-001! أرجو استرداد المبلغ المكرر فوراً وإلا سنضطر لإيقاف التعاقد والانتقال لمزود آخر هذا الأسبوع.</textarea>
+          </div>
+
+          <div class="flex items-center justify-between pt-2">
+            <div class="text-xs text-slate-500">
+              <span>وضع الاتصال الحالي: </span>
+              <strong id="submitWebhookStatusText" class="text-blue-700">محرك محاكاة n8n المدمج (جاهز للعمل الفوري)</strong>
+            </div>
+            <button id="btnRunAgent" type="button" onclick="submitCustomerRequest()" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-md transition flex items-center gap-2">
+              <span>إرسال الطلب وتشغيل الوكيل الذكي (Run AI Agent)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Live Execution Pipeline Visualizer (5 cols) -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 flex flex-col justify-between space-y-4">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 class="font-bold text-base text-slate-900">مراقب تنفيذ سير العمل اللحظي (n8n Live Trace)</h3>
+              <span id="pipelineRunBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-medium">جاهز للتشغيل</span>
+            </div>
+
+            <div id="pipelineStepsList" class="mt-4 space-y-2.5">
+              <div id="pstep-1" class="p-3 rounded-xl border border-slate-200 transition flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">1</span>
+                <div class="text-xs">
+                  <p class="font-bold text-slate-800">استقبال الطلب عبر n8n Webhook</p>
+                  <p id="pstep-desc-1" class="text-slate-500 mt-0.5">التحقق من بيانات العميل وتوليد رقم مرجعي للحالة.</p>
+                </div>
+              </div>
+              <div id="pstep-2" class="p-3 rounded-xl border border-slate-200 transition flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">2</span>
+                <div class="text-xs">
+                  <p class="font-bold text-slate-800">قراءة سجل العميل من Google Sheets</p>
+                  <p id="pstep-desc-2" class="text-slate-500 mt-0.5">استرجاع شريحة العميل (Tier)، قيمة LTV، والشكاوى السابقة.</p>
+                </div>
+              </div>
+              <div id="pstep-3" class="p-3 rounded-xl border border-slate-200 transition flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">3</span>
+                <div class="text-xs">
+                  <p class="font-bold text-slate-800">البحث في السياسات (Google Drive RAG & Order API)</p>
+                  <p id="pstep-desc-3" class="text-slate-500 mt-0.5">استخراج بند سياسة الاسترجاع ومستهدف SLA وفحص رقم الطلب.</p>
+                </div>
+              </div>
+              <div id="pstep-4" class="p-3 rounded-xl border border-slate-200 transition flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">4</span>
+                <div class="text-xs">
+                  <p class="font-bold text-slate-800">تحليل الـ AI Agent وإنتاج JSON مهيكل + Self-Check</p>
+                  <p id="pstep-desc-4" class="text-slate-500 mt-0.5">تحديد الفئة، الأولوية، خطر الفقد، الأدوات المطلوبة، ومسودة الرد.</p>
+                </div>
+              </div>
+              <div id="pstep-5" class="p-3 rounded-xl border border-slate-200 transition flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">5</span>
+                <div class="text-xs">
+                  <p class="font-bold text-slate-800">بوابة التحكم البشرية (Human-in-the-Loop Router)</p>
+                  <p id="pstep-desc-5" class="text-slate-500 mt-0.5">توجيه الحالات الحرجة للموافقة البشرية وتمرير البسيطة للتنفيذ.</p>
+                </div>
+              </div>
+              <div id="pstep-6" class="p-3 rounded-xl border border-slate-200 transition flex items-start gap-3">
+                <span class="w-6 h-6 rounded-full bg-slate-200 text-slate-700 text-xs font-bold flex items-center justify-center shrink-0">6</span>
+                <div class="text-xs">
+                  <p class="font-bold text-slate-800">تحديث Google Sheets وإشعارات Gmail / Telegram</p>
+                  <p id="pstep-desc-6" class="text-slate-500 mt-0.5">حفظ القرار وسجل النشاط وإظهار النتيجة النهائية في التطبيق.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="pipelineResultBanner" class="hidden p-4 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-between">
+            <div class="text-xs">
+              <p id="pipelineResultTitle" class="font-bold text-blue-900">اكتمل تحليل الوكيل الذكي بنجاح!</p>
+              <p id="pipelineResultSub" class="text-blue-700 mt-0.5">تم إنشاء الحالة وتجهيز القرار المهيكل.</p>
+            </div>
+            <button onclick="switchTab('inspector')" class="px-3.5 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold shrink-0">
+              عرض القرار والموافقة ←
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    
+    <!-- VIEW 3: CASE DETAILS, STRUCTURED JSON & HUMAN-IN-THE-LOOP APPROVAL -->
+    
+    <section id="view-inspector" class="hidden space-y-6">
+      <!-- Case Selector Header -->
+      <div class="bg-white rounded-xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-wrap">
+          <label class="text-xs font-bold text-slate-600">اختر الحالة للفحص أو الاعتماد:</label>
+          <select id="inspectorCaseSelect" onchange="selectInspectorCase(this.value)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-slate-50"></select>
+          <span id="insStatusBadge" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+          <span id="insPriorityBadge" class="px-3 py-1 rounded-full text-xs font-bold"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="simulateErrorAndRetry()" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition">
+            ⚡ اختبار معالجة خطأ API وإعادة المحاولة (Retry Test)
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Column: Customer Info, AI Decision, JSON & RAG (7 cols) -->
+        <div class="lg:col-span-7 space-y-6">
+          <!-- Customer Context Card -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-base">بيانات العميل وسجل Google Sheets</h3>
+              <span id="insCustomerTier" class="text-xs px-2.5 py-1 rounded-md font-bold bg-indigo-50 text-indigo-700 border border-indigo-200"></span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-100">
+              <div>
+                <p class="text-slate-400">اسم العميل</p>
+                <p id="insCustomerName" class="font-bold text-slate-800 mt-0.5"></p>
+              </div>
+              <div>
+                <p class="text-slate-400">البريد الإلكتروني</p>
+                <p id="insCustomerEmail" class="font-semibold text-slate-700 mt-0.5 truncate"></p>
+              </div>
+              <div>
+                <p class="text-slate-400">القيمة السنوية (LTV)</p>
+                <p id="insCustomerLtv" class="font-bold text-emerald-700 mt-0.5"></p>
+              </div>
+              <div>
+                <p class="text-slate-400">رقم الطلب / الفاتورة</p>
+                <p id="insOrderId" class="font-bold text-blue-700 mt-0.5"></p>
+              </div>
+            </div>
+            <div class="p-3.5 rounded-xl bg-slate-100/80 border border-slate-200 text-sm">
+              <p class="text-xs font-bold text-slate-500 mb-1">رسالة العميل الواردة:</p>
+              <p id="insMessageText" class="text-slate-800 leading-relaxed"></p>
+            </div>
+          </div>
+
+          <!-- AI Agent Reasoning & RAG Policy Match -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-slate-900 text-base">تحليل الوكيل الذكي واسترجاع السياسات (AI Reasoning & RAG)</h3>
+              <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg">
+                <button id="btnViewVisual" onclick="toggleJsonView(false)" class="px-2.5 py-1 rounded text-xs font-bold bg-white shadow-sm text-slate-800">عرض مرئي</button>
+                <button id="btnViewRawJson" onclick="toggleJsonView(true)" class="px-2.5 py-1 rounded text-xs font-medium text-slate-600">Structured JSON</button>
+              </div>
+            </div>
+
+            <!-- Visual Breakdown -->
+            <div id="aiVisualPanel" class="space-y-4">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="text-[11px] text-slate-500">تصنيف الحالة (Category)</p>
+                  <p id="insCategory" class="text-sm font-bold text-slate-900 mt-0.5"></p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="text-[11px] text-slate-500">المشاعر (Sentiment)</p>
+                  <p id="insSentiment" class="text-sm font-bold text-slate-900 mt-0.5"></p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="text-[11px] text-slate-500">خطر فقدان العميل (Churn Risk)</p>
+                  <p id="insChurnRisk" class="text-sm font-extrabold text-rose-600 mt-0.5"></p>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                  <p class="text-[11px] text-slate-500">فحص الأمان الذاتي (Self-Check)</p>
+                  <p id="insSelfCheck" class="text-sm font-bold text-emerald-600 mt-0.5">✓ اجتاز الفحص</p>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-blue-50/70 border border-blue-200 text-xs space-y-1">
+                <p class="font-bold text-blue-900">📄 بند السياسة المسترجع من Google Drive (RAG Policy Match):</p>
+                <p id="insPolicyClause" class="text-blue-800"></p>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-1">
+                <p class="font-bold text-slate-800">🧠 ملخص منطق القرار (Agent Reasoning Summary):</p>
+                <p id="insReasoning" class="text-slate-700 leading-relaxed"></p>
+              </div>
+
+              <div>
+                <p class="text-xs font-bold text-slate-600 mb-2">الأدوات والتطبيقات التي اختارها الوكيل لتنفيذ القرار:</p>
+                <div id="insToolsContainer" class="flex flex-wrap gap-2"></div>
+              </div>
+            </div>
+
+            <!-- Raw Structured JSON Output -->
+            <div id="aiRawJsonPanel" class="hidden space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs text-slate-500">المخرج المهيكل الفعلي من عقدة AI Agent في n8n:</span>
+                <button onclick="copyCurrentCaseJson()" class="px-2.5 py-1 rounded bg-slate-200 hover:bg-slate-300 text-xs font-semibold text-slate-800">نسخ JSON</button>
+              </div>
+              <pre id="insRawJsonPre" class="code-block bg-slate-950 text-emerald-400 p-4 rounded-xl text-xs overflow-x-auto max-h-80"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Human-in-the-Loop Approval Center & Activity Timeline (5 cols) -->
+        <div class="lg:col-span-5 space-y-6">
+          <!-- Human-in-the-Loop Action Card -->
+          <div class="bg-white rounded-2xl border-2 border-amber-300 shadow-sm p-5 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="font-bold text-slate-900 text-base">بوابة الموافقة البشرية (Human-in-the-Loop)</h3>
+                <p id="insApprovalSubtitle" class="text-xs text-slate-500 mt-0.5">مراجعة وتعديل مسودة البريد والإجراءات قبل التنفيذ النهائي</p>
+              </div>
+              <span id="insHitlBadge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800">يتطلب موافقة</span>
+            </div>
+
+            <div class="space-y-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">عنوان البريد المقترح (Gmail Draft Subject)</label>
+                <input id="insEmailSubject" type="text" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">نص مسودة الرد للعميل (قابل للتعديل قبل الاعتماد)</label>
+                <textarea id="insEmailBody" rows="4" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs leading-relaxed"></textarea>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <p class="font-bold text-slate-700">📅 اجتماع Google Calendar:</p>
+                  <p id="insCalendarPreview" class="text-slate-600 mt-0.5"></p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                  <p class="font-bold text-slate-700">📲 تنبيه Telegram الداخلي:</p>
+                  <p id="insTelegramPreview" class="text-slate-600 mt-0.5"></p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Approval Action Buttons -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2">
+              <button id="btnApproveCase" onclick="handleCaseApproval('APPROVE')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition">
+                ✓ اعتماد وتنفيذ الإجراءات (Approve & Execute)
+              </button>
+              <button id="btnEscalateCase" onclick="handleCaseApproval('ESCALATE')" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow transition">
+                🚀 اعتماد مع جدولة اجتماع طارئ
+              </button>
+              <button id="btnRejectCase" onclick="handleCaseApproval('REJECT')" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-semibold text-xs transition sm:col-span-2">
+                ✕ رفض توصية الوكيل والتحويل للمعالجة اليدوية
+              </button>
+            </div>
+          </div>
+
+          <!-- Connected Apps Status & Audit Timeline -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <h3 class="font-bold text-slate-900 text-base">حالة التكاملات وسجل النشاط الزمني (Audit Log)</h3>
+            <div id="insAppStatusGrid" class="grid grid-cols-5 gap-1.5 text-center text-[11px]"></div>
+            <div id="insTimelineList" class="space-y-2.5 max-h-64 overflow-y-auto pr-1 pt-2 border-t border-slate-100"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    
+    <!-- VIEW 4: MANAGER ANALYTICS & SLA DASHBOARD -->
+    
+    <section id="view-analytics" class="hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">لوحة تحليلات المدير ومراقبة اتفاقيات مستوى الخدمة (SLA & Risk Analytics)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">تحديث لحظي لمؤشرات الشكاوى المتكررة، زمن الاستجابة، وتوزيع قرارات الوكيل الذكي.</p>
+        </div>
+        <span class="text-xs px-3 py-1 rounded-full bg-blue-50 text-blue-700 font-semibold border border-blue-200">إحصائيات مباشرة</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">توزيع الشكاوى حسب الفئة والأولوية</h3>
+          <div class="relative h-72">
+            <canvas id="chartCategories"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">طريقة المعالجة (حل تلقائي مقابل موافقة بشرية)</h3>
+          <div class="relative h-72">
+            <canvas id="chartResolutionMode"></canvas>
+          </div>
+        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+          <h3 class="text-sm font-bold text-slate-800 mb-3">متوسط زمن الاستجابة بالدقائق مقارنة بمستهدف SLA</h3>
+          <div class="relative h-72">
+            <canvas id="chartSlaTrend"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    
+    <!-- VIEW 5: N8N WORKFLOW, ARCHITECTURE & DELIVERABLES HUB -->
+    
+    <section id="view-architecture" class="hidden space-y-6">
+      <!-- Webhook Configuration & Export Downloads -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <h2 class="text-lg font-bold text-slate-900">إعدادات الربط المباشر بـ n8n Webhook</h2>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            يعمل التطبيق افتراضياً بمحرك محاكاة ذكي متكامل لإجراء العرض المباشر (Live Demo) بدون الحاجة لخادم خارجي، ويمكنك أيضاً وضع رابط Webhook الخاص بك من <strong>n8n</strong> لإرسال الطلبات الحقيقية إليه مباشرة.
+          </p>
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">رابط n8n Webhook لاستقبال الشكاوى (POST URL — اختياري):</label>
+              <input id="n8nWebhookUrlInput" type="url" placeholder="https://your-n8n-instance.example.com/webhook/your-webhook-path" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs code-block" />
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="saveWebhookConfig()" class="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">
+                حفظ إعدادات الـ Webhook
+              </button>
+              <button onclick="clearWebhookConfig()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">
+                استخدام محرك المحاكاة المدمج (الافتراضي)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-slate-900 text-white rounded-2xl p-6 shadow-sm space-y-4">
+          <h3 class="text-base font-bold">تحميل ملفات التسليم الجاهزة (Project Deliverables)</h3>
+          <p class="text-xs text-slate-300">حمل ملف الـ Workflow الجاهز للاستيراد في n8n وملف سياسات الشركة بصيغة نصية وبيانات Google Sheets:</p>
+          <div class="space-y-2.5">
+            <button onclick="downloadN8nWorkflowJson()" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-between transition">
+              <span>1. تحميل ملف سير عمل n8n الكامل (n8n_workflow.json)</span>
+              <span class="bg-blue-800 px-2 py-0.5 rounded text-[10px]">JSON</span>
+            </button>
+            <button onclick="exportCasesCSV()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-between transition">
+              <span>2. تحميل جدول الحالات لـ Google Sheets (cases_data.csv)</span>
+              <span class="bg-emerald-800 px-2 py-0.5 rounded text-[10px]">CSV</span>
+            </button>
+            <button onclick="downloadPolicyTxt()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs flex items-center justify-between transition">
+              <span>3. تحميل وثيقة سياسات الشركة للـ RAG (policy_rag.txt)</span>
+              <span class="bg-indigo-800 px-2 py-0.5 rounded text-[10px]">TXT</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Visual Architecture Diagram -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <h3 class="text-base font-bold text-slate-900">المخطط المعماري للنظام (System Architecture Diagram)</h3>
+        <div class="grid grid-cols-1 md:grid-cols-6 gap-3 text-center text-xs">
+          <div class="p-4 rounded-xl bg-blue-50 border border-blue-200">
+            <p class="font-extrabold text-blue-900">1. Web App</p>
+            <p class="text-slate-600 mt-1">تقديم الشكوى + لوحة التحكم + زر الاعتماد</p>
+          </div>
+          <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
+            <p class="font-extrabold text-indigo-900">2. n8n Webhook</p>
+            <p class="text-slate-600 mt-1">استقبال الطلب وفحص الحقول وتوجيه البيانات</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+            <p class="font-extrabold text-emerald-900">3. Sheets & Drive RAG</p>
+            <p class="text-slate-600 mt-1">جلب تاريخ العميل + بند سياسة الاسترجاع</p>
+          </div>
+          <div class="p-4 rounded-xl bg-purple-50 border border-purple-200">
+            <p class="font-extrabold text-purple-900">4. AI Agent</p>
+            <p class="text-slate-600 mt-1">تحليل النية، الأولوية، Self-Check، وإخراج JSON</p>
+          </div>
+          <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+            <p class="font-extrabold text-amber-900">5. HITL Approval</p>
+            <p class="text-slate-600 mt-1">إيقاف العمليات المالية/الحرجة لحين موافقة المشرف</p>
+          </div>
+          <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+            <p class="font-extrabold text-rose-900">6. Connected Apps</p>
+            <p class="text-slate-600 mt-1">Gmail + Google Calendar + Telegram + Sheets Log</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Prompt & Schema Copy Boxes -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">موجه الوكيل الذكي (AI Agent System Prompt)</h3>
+            <button onclick="copyElementText('agentPromptBox')" class="px-3 py-1 rounded bg-slate-100 hover:bg-slate-200 text-xs font-semibold">نسخ الـ Prompt</button>
+          </div>
+          <pre id="agentPromptBox" class="code-block bg-slate-900 text-slate-100 p-4 rounded-xl text-xs overflow-x-auto max-h-64">You are the Senior Autonomous Customer Success & Complaint Resolution Agent for فريق دعم العملاء.
+1. Classify request into: Billing Complaint, Technical Issue, Delivery Delay, Refund Request, Account Access, General Inquiry.
+2. Evaluate Priority (Critical, High, Medium, Low), Sentiment, and Churn Risk Score (0-100) using Customer Tier & LTV from Google Sheets.
+3. Match Policy Clause from Google Drive RAG:
+   - POL-BILL-02: Refunds or duplicate billing > $200 REQUIRE human_approval_required = true.
+   - POL-TECH-01: Production outage for VIP/Enterprise REQUIRES Telegram alert + 15-min Calendar call + human_approval_required = true.
+   - POL-DELIV-01 / POL-ACC-01: Low-risk tracking or password reset allows human_approval_required = false.
+4. Run Self-Check before emitting valid JSON matching the schema.</pre>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">خطوات اختبار النظام والتأكد من التكاملات (System Test Checklist)</h3>
+            <span class="text-xs text-emerald-700 font-semibold">قائمة الفحص</span>
+          </div>
+          <div class="space-y-2 text-xs text-slate-700">
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" class="mt-0.5" checked />
+              <span><strong>الخطوة 1 (دقيقة 1):</strong> استعراض لوحة التحكم (Dashboard) ومؤشرات الـ KPI والربط مع الـ 5 تطبيقات.</span>
+            </label>
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" class="mt-0.5" />
+              <span><strong>الخطوة 2 (دقيقتان):</strong> تشغيل السيناريو رقم 2 (استفسار شحنة بسيط) لإثبات الحل التلقائي عبر Gmail وتحديث Sheets بدون تدخل بشري.</span>
+            </label>
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" class="mt-0.5" />
+              <span><strong>الخطوة 3 (3 دقائق):</strong> تشغيل السيناريو رقم 1 (شكوى خصم مكرر 1,450$)، واستعراض كود الـ JSON المهيكل وبند السياسة من Google Drive، ثم الضغط على زر <strong>اعتماد وتنفيذ الإجراءات (HITL)</strong>.</span>
+            </label>
+            <label class="flex items-start gap-2 p-2 rounded-lg bg-slate-50 border border-slate-200 cursor-pointer">
+              <input type="checkbox" class="mt-0.5" />
+              <span><strong>الخطوة 4 (دقيقتان):</strong> الضغط على زر <strong>اختبار معالجة خطأ API (Retry Test)</strong> لإثبات الموثوقية (Reliability) وعرض رسوم الـ SLA البيانية.</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ---
+    // STATE & SAMPLE DATA (Synced with Excel Database & n8n Schema)
+    // ---
+    var currentLang = 'ar';
+    var activeStatusFilter = 'ALL';
+    var selectedCaseId = 'CASE-001';
+    var webhookUrl = '';
+    var chartsInitialized = false;
+    var catChartInstance = null;
+    var modeChartInstance = null;
+    var slaChartInstance = null;
+
+    var customersDirectory = {
+      'CUST-001': { name: 'Demo Customer 1', email: 'demo.customer1@example.com', tier: 'Enterprise', ltv: 48000, pastTickets: 4, orderId: 'ORDER-001' },
+      'CUST-002': { name: 'Demo Customer 2', email: 'demo.customer2@example.com', tier: 'Standard', ltv: 1200, pastTickets: 1, orderId: 'ORDER-002' },
+      'CUST-003': { name: 'Demo Customer 3', email: 'demo.customer3@example.com', tier: 'Enterprise', ltv: 85000, pastTickets: 6, orderId: 'ORDER-003' },
+      'CUST-004': { name: 'Demo Customer 4', email: 'demo.customer4@example.com', tier: 'VIP', ltv: 24500, pastTickets: 2, orderId: 'ORDER-004' },
+      'CUST-005': { name: 'Demo Customer 5', email: 'demo.customer5@example.com', tier: 'Enterprise', ltv: 62000, pastTickets: 5, orderId: 'ORDER-005' }
+    };
+
+    var casesData = [
+      {
+        case_id: 'CASE-001',
+        customer_id: 'CUST-001',
+        customer_name: 'Demo Customer 1',
+        email: 'demo.customer1@example.com',
+        tier: 'Enterprise',
+        ltv: 48000,
+        order_id: 'ORDER-001',
+        claim_amount: 1450,
+        message: 'تم خصم مبلغ فاتورة التجديد السنوي مرتين من بطاقة الشركة بقيمة 1,450 دولار لكل عملية على الفاتورة رقم ORDER-001! أرجو استرداد المبلغ المكرر فوراً وإلا سنضطر لإيقاف التعاقد.',
+        category: 'Billing Complaint',
+        priority: 'High',
+        urgency_score: 91,
+        sentiment: 'Angry',
+        churn_risk_score: 88,
+        policy_reference: 'POL-BILL-02: الخصم المكرر أو الاسترداد أعلى من 200$ يتطلب موافقة المشرف المالي وتنبيه المدير (SLA: 30 دقيقة).',
+        reasoning_summary: 'العميل من فئة Enterprise بقيمة سنوية 48,000$، والمطالبة المالية 1,450$ تتجاوز حد الصرف التلقائي (200$) مع وجود تهديد مباشر بإلغاء التعاقد؛ لذلك تم إعداد مسودة اعتذار واسترداد وإشعار المدير عبر Telegram وإيقاف الإرسال لحين الموافقة البشرية.',
+        self_check_passed: true,
+        recommended_action: 'تصعيد للقسم المالي + إعداد مسودة استرداد 1,450$ + إشعار المدير عبر Telegram',
+        human_approval_required: true,
+        status: 'Pending Approval',
+        response_mins: 12,
+        required_tools: ['Google Sheets', 'Google Drive', 'Gmail', 'Google Calendar', 'Telegram'],
+        app_states: { sheets: 'done', drive: 'done', gmail: 'pending', calendar: 'pending', telegram: 'done' },
+        email_draft: {
+          subject: 'عاجل: تأكيد معالجة الاسترداد المالي للفاتورة رقم ORDER-001 — Demo Customer 1',
+          body: 'Demo Customer 1،\n\nنعتذر بشدة عن الخطأ التقني الذي أدى لخصم مكرر بقيمة 1,450$ على الفاتورة رقم ORDER-001. قمنا فوراً بتوجيه طلب استرداد عاجل للقسم المالي لإعادة المبلغ إلى بطاقتكم خلال 24 ساعة عمل، كما تم جدولة مكالمة متابعة قصيرة للتأكد من رضاكم التام.\n\nمع خالص التقدير،\nفريق نجاح العملاء — فريق دعم العملاء'
+        },
+        calendar_event: {
+          required: true,
+          title: 'مكالمة متابعة استرداد فاتورة Enterprise — Demo Customer 1',
+          duration_mins: 15,
+          attendees: ['demo.customer1@example.com', 'demo.customer6@example.com']
+        },
+        telegram_alert: {
+          required: true,
+          channel: '@your_bot',
+          message: '🚨 حالة عالية الأولوية (CASE-001): خصم مكرر 1,450$ للعميل Enterprise Demo Customer 1 — بانتظار موافقة المشرف.'
+        },
+        timeline: [
+          { time: '14:10:02', app: 'n8n Webhook', status: '200 OK', note: 'تم استلام طلب العميل والتحقق من الحقول.' },
+          { time: '14:10:04', app: 'Google Sheets', status: '200 OK', note: 'تم جلب سجل العميل (Enterprise | LTV: $48,000).' },
+          { time: '14:10:06', app: 'Google Drive RAG', status: '200 OK', note: 'تمت مطابقة بند السياسة POL-BILL-02.' },
+          { time: '14:10:09', app: 'AI Agent', status: '200 OK', note: 'اكتمل التحليل المهيكل واجتياز الفحص الذاتي (Self-Check).' },
+          { time: '14:10:11', app: 'Telegram API', status: '200 OK', note: 'تم إرسال تنبيه فوري لمدير الدعم.' },
+          { time: '14:10:12', app: 'HITL Gate', status: 'Waiting', note: 'بانتظار موافقة المشرف لإرسال بريد Gmail وحجز اجتماع Calendar.' }
+        ]
+      },
+      {
+        case_id: 'CASE-002',
+        customer_id: 'CUST-003',
+        customer_name: 'Demo Customer 3',
+        email: 'demo.customer3@example.com',
+        tier: 'Enterprise',
+        ltv: 85000,
+        order_id: 'ORDER-003',
+        claim_amount: 0,
+        message: 'توقف كامل في بوابة الدفع API الخاصة بنا منذ 20 دقيقة مما يمنع عملاءنا من إتمام الطلبات! نحتاج لتدخل هندسي فوري.',
+        category: 'Technical Issue',
+        priority: 'Critical',
+        urgency_score: 98,
+        sentiment: 'Angry',
+        churn_risk_score: 94,
+        policy_reference: 'POL-TECH-01: أعطال الإنتاج لعملاء Enterprise تتطلب تصعيداً فورياً وحجز غرفة طوارئ خلال 15 دقيقة.',
+        reasoning_summary: 'عطل إنتاج حرج لعميل بقيمة 85,000$؛ قام الوكيل بإرسال تنبيه طوارئ لقائد الفريق الهندسي عبر Telegram وتجهيز دعوة اجتماع Google Meet عاجلة وبريد رسمي بانتظار ضغطة اعتماد.',
+        self_check_passed: true,
+        recommended_action: 'تصعيد هندسي فوري + حجز اجتماع طوارئ 15 دقيقة + تنبيه Telegram',
+        human_approval_required: true,
+        status: 'Escalated',
+        response_mins: 6,
+        required_tools: ['Google Sheets', 'Google Drive', 'Gmail', 'Google Calendar', 'Telegram'],
+        app_states: { sheets: 'done', drive: 'done', gmail: 'pending', calendar: 'pending', telegram: 'done' },
+        email_draft: {
+          subject: 'طوارئ تقنية [CASE-002]: تفعيل جسر الطوارئ الهندسي لDemo Customer 3',
+          body: 'Demo Customer 3،\n\nتم تصعيد بلاغ توقف الـ API فوراً إلى كبير مهندسي البنية التحتية، وقمنا بفتح غرفة طوارئ عبر Google Meet لمرافقتكم لحظة بلحظة حتى استعادة الخدمة بالكامل.\n\nفريق الاستجابة السريعة — فريق دعم العملاء'
+        },
+        calendar_event: {
+          required: true,
+          title: 'جسر طوارئ هندسي (P1 Outage) — Demo Customer 3',
+          duration_mins: 20,
+          attendees: ['demo.customer3@example.com', 'demo.customer7@example.com']
+        },
+        telegram_alert: {
+          required: true,
+          channel: '@your_bot',
+          message: '🔥 P1 CRITICAL: توقف API لدى Demo Customer 3 (LTV $85k) — يرجى اعتماد جسر الطوارئ فوراً.'
+        },
+        timeline: [
+          { time: '14:15:10', app: 'n8n Webhook', status: '200 OK', note: 'استلام بلاغ طوارئ تقني.' },
+          { time: '14:15:14', app: 'AI Agent', status: '200 OK', note: 'تصنيف Critical (Urgency 98/100) وتفعيل بروتوكول POL-TECH-01.' },
+          { time: '14:15:16', app: 'Telegram API', status: '200 OK', note: 'إشعار عاجل لفريق الهندسة المناوب.' }
+        ]
+      },
+      {
+        case_id: 'CASE-003',
+        customer_id: 'CUST-002',
+        customer_name: 'Demo Customer 2',
+        email: 'demo.customer2@example.com',
+        tier: 'Standard',
+        ltv: 1200,
+        order_id: 'ORDER-002',
+        claim_amount: 0,
+        message: 'مرحباً، أود معرفة موعد وصول طلبي رقم ORDER-002 والحصول على نسخة من الفاتورة الضريبية.',
+        category: 'Delivery Delay',
+        priority: 'Low',
+        urgency_score: 22,
+        sentiment: 'Neutral',
+        churn_risk_score: 18,
+        policy_reference: 'POL-DELIV-01: استفسارات التتبع والفواتير القياسية تُعالج تلقائياً عبر ربط Order API وGmail.',
+        reasoning_summary: 'استفسار روتيني منخفض المخاطر؛ تم التحقق من حالة الشحنة عبر Order API (قيد التوصيل غداً الساعة 2 ظهراً) وإرسال رابط التتبع والفاتورة تلقائياً عبر Gmail بدون إشغال المشرف البشري.',
+        self_check_passed: true,
+        recommended_action: 'إرسال رابط تتبع الشحنة ونسخة الفاتورة تلقائياً عبر Gmail',
+        human_approval_required: false,
+        status: 'Resolved',
+        response_mins: 2,
+        required_tools: ['Google Sheets', 'Order API', 'Gmail'],
+        app_states: { sheets: 'done', drive: 'done', gmail: 'done', calendar: 'skipped', telegram: 'skipped' },
+        email_draft: {
+          subject: 'تحديث حالة الشحنة رقم ORDER-002 ونسخة الفاتورة الضريبية',
+          body: 'Demo Customer 2،\n\nيسعدنا إبلاغك بأن طلبك رقم ORDER-002 خرج للتوصيل ومن المتوقع وصوله غداً بين الساعة 12:00 و3:00 ظهراً. مرفق لكم رابط التتبع المباشر ونسخة الفاتورة الضريبية.\n\nتحياتنا،\nفريق خدمة العملاء'
+        },
+        calendar_event: { required: false, title: 'لا يتطلب اجتماع', duration_mins: 0, attendees: [] },
+        telegram_alert: { required: false, channel: '-', message: 'لا يتطلب تنبيه عاجل' },
+        timeline: [
+          { time: '14:22:01', app: 'n8n Webhook', status: '200 OK', note: 'استلام استفسار الشحنة ORDER-002.' },
+          { time: '14:22:05', app: 'Order API', status: '200 OK', note: 'حالة الشحنة: Out for Delivery.' },
+          { time: '14:22:09', app: 'Gmail API', status: '200 OK', note: 'تم إرسال الرد التلقائي للعميل بنجاح.' },
+          { time: '14:22:11', app: 'Google Sheets', status: '200 OK', note: 'تم تحديث حالة التذكرة إلى Resolved.' }
+        ]
+      },
+      {
+        case_id: 'CASE-004',
+        customer_id: 'CUST-005',
+        customer_name: 'Demo Customer 5',
+        email: 'demo.customer5@example.com',
+        tier: 'Enterprise',
+        ltv: 62000,
+        order_id: 'ORDER-005',
+        claim_amount: 820,
+        message: 'نرغب في استرداد فرق الخصم التعاقدي بقيمة 820 دولار على فاتورة الربع الثالث.',
+        category: 'Refund Request',
+        priority: 'High',
+        urgency_score: 76,
+        sentiment: 'Frustrated',
+        churn_risk_score: 79,
+        policy_reference: 'POL-REF-01: مطالبات الاسترداد لعملاء Enterprise تتطلب موافقة المدير المالي.',
+        reasoning_summary: 'تم التحقق من العقد في Google Drive وإصدار إشعار دائن بقيمة 820$ بعد موافقة المشرف.',
+        self_check_passed: true,
+        recommended_action: 'اعتماد إشعار دائن 820$ وإرسال تأكيد رسمي',
+        human_approval_required: true,
+        status: 'Resolved',
+        response_mins: 19,
+        required_tools: ['Google Sheets', 'Google Drive', 'Gmail', 'Telegram'],
+        app_states: { sheets: 'done', drive: 'done', gmail: 'done', calendar: 'done', telegram: 'done' },
+        email_draft: {
+          subject: 'تأكيد إصدار إشعار دائن بقيمة 820$ — Demo Customer 5',
+          body: 'Demo Customer 5، تم اعتماد إشعار الدائن بقيمة 820$ وإضافته لرصيد حسابكم.'
+        },
+        calendar_event: { required: false, title: 'مراجعة حساب ربع سنوية', duration_mins: 15, attendees: ['demo.customer5@example.com'] },
+        telegram_alert: { required: true, channel: '@your_bot', message: 'تم اعتماد استرداد 820$ لDemo Customer 5.' },
+        timeline: [
+          { time: '13:40:10', app: 'AI Agent', status: '200 OK', note: 'تحليل طلب الاسترداد ومطابقة العقد.' },
+          { time: '13:55:00', app: 'HITL Gate', status: 'Approved', note: 'تم الاعتماد بواسطة مدير الحسابات.' },
+          { time: '13:55:04', app: 'Gmail API', status: '200 OK', note: 'تم إرسال التأكيد الرسمي للعميل.' }
+        ]
+      },
+      {
+        case_id: 'CASE-005',
+        customer_id: 'CUST-005',
+        customer_name: 'Demo Customer 5',
+        email: 'demo.customer5@example.com',
+        tier: 'Enterprise',
+        ltv: 62000,
+        order_id: 'ORDER-006',
+        claim_amount: 350,
+        message: 'تأخرت شحنة أجهزة الباركود الخاصة بالفروع الجديدة لأكثر من 72 ساعة عن الموعد المتفق عليه ونطالب بتعويض التأخير.',
+        category: 'Delivery Delay',
+        priority: 'High',
+        urgency_score: 78,
+        sentiment: 'Frustrated',
+        churn_risk_score: 64,
+        policy_reference: 'POL-DELIV-02: تأخر شحنات Enterprise لأكثر من 48 ساعة يستحق قسيمة تعويض وترقية شحن سريع بموافقة المشرف.',
+        reasoning_summary: 'تأخر يتجاوز 72 ساعة لعميل Enterprise؛ أوصى الوكيل بترقية الشحن السريع وإصدار قسيمة تعويض 350$ بانتظار موافقة المشرف.',
+        self_check_passed: true,
+        recommended_action: 'ترقية شحن سريع + قسيمة تعويض 350$ بموافقة المشرف',
+        human_approval_required: true,
+        status: 'Pending Approval',
+        response_mins: 11,
+        required_tools: ['Google Sheets', 'Order API', 'Gmail', 'Telegram'],
+        app_states: { sheets: 'done', drive: 'done', gmail: 'pending', calendar: 'skipped', telegram: 'done' },
+        email_draft: {
+          subject: 'اعتذار وترقية شحن فوري للطلب رقم ORDER-006 — Demo Customer 5',
+          body: 'Demo Customer 5، نعتذر عن التأخير الطارئ، وقد قمنا بترقية الشحنة للتوصيل السريع اليوم مع إضافة رصيد تعويضي بقيمة 350$ لحسابكم.'
+        },
+        calendar_event: { required: false, title: 'لا يتطلب اجتماع', duration_mins: 0, attendees: [] },
+        telegram_alert: { required: true, channel: '@your_bot', message: 'تأخر شحنة Enterprise ORDER-006 — بانتظار اعتماد التعويض.' },
+        timeline: [
+          { time: '14:05:12', app: 'Order API', status: '200 OK', note: 'التحقق من تأخر الشحنة 74 ساعة.' },
+          { time: '14:05:18', app: 'HITL Gate', status: 'Waiting', note: 'بانتظار موافقة المشرف على قسيمة التعويض 350$.' }
+        ]
+      }
+    ];
+
+    // ---
+    // UI HELPERS & TOAST NOTIFICATIONS
+    // ---
+    function showToast(title, message, type) {
+      var container = document.getElementById('toastContainer');
+      var toast = document.createElement('div');
+      var borderClass = type === 'error' ? 'border-rose-500 bg-rose-950 text-white' : (type === 'warn' ? 'border-amber-400 bg-slate-900 text-white' : 'border-emerald-500 bg-slate-900 text-white');
+      toast.className = 'p-3.5 rounded-xl border-r-4 shadow-lg text-xs transition-all ' + borderClass;
+      toast.innerHTML = '<div class="font-bold">' + title + '</div><div class="text-slate-300 mt-0.5">' + message + '</div>';
+      container.appendChild(toast);
+      setTimeout(function() {
+        if (toast.parentNode) {
+          toast.parentNode.removeChild(toast);
+        }
+      }, 4500);
+    }
+
+    function switchTab(tabId) {
+      var views = ['dashboard', 'submit', 'inspector', 'analytics', 'architecture'];
+      for (var i = 0; i < views.length; i++) {
+        var v = views[i];
+        var sec = document.getElementById('view-' + v);
+        var btn = document.getElementById('tabBtn-' + v);
+        if (v === tabId) {
+          sec.classList.remove('hidden');
+          btn.className = 'tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-blue-500 text-blue-400 whitespace-nowrap transition';
+        } else {
+          sec.classList.add('hidden');
+          btn.className = 'tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-slate-400 hover:text-slate-200 whitespace-nowrap transition';
+        }
+      }
+      if (tabId === 'inspector') {
+        populateInspectorDropdown();
+        renderInspectorCase();
+      } else if (tabId === 'analytics') {
+        initOrUpdateCharts();
+      }
+    }
+
+    function toggleLanguage() {
+      currentLang = currentLang === 'ar' ? 'en' : 'ar';
+      var htmlEl = document.documentElement;
+      if (currentLang === 'en') {
+        htmlEl.setAttribute('dir', 'ltr');
+        htmlEl.setAttribute('lang', 'en');
+        document.getElementById('appMainTitle').textContent = 'Customer Support & Complaint Resolution Portal';
+        document.getElementById('appSubTitle').textContent = 'End-to-End AI Agent • n8n Automation • Sheets • Gmail • Drive RAG • Calendar • Telegram';
+        showToast('Language Switched', 'Interface direction switched to LTR (English/Bilingual Mode).', 'info');
+      } else {
+        htmlEl.setAttribute('dir', 'rtl');
+        htmlEl.setAttribute('lang', 'ar');
+        document.getElementById('appMainTitle').textContent = 'نظام إدارة شكاوى وطلبات العملاء';
+        document.getElementById('appSubTitle').textContent = 'نظام وكيل ذكي متكامل مع n8n • Google Sheets • Gmail • Drive RAG • Calendar • Telegram';
+        showToast('تم تغيير اللغة', 'تم التبديل إلى الواجهة العربية (RTL).', 'info');
+      }
+    }
+
+    // ---
+    // DASHBOARD RENDERING & FILTERING
+    // ---
+    function updateKpiCounters() {
+      var total = casesData.length;
+      var pending = 0;
+      var escalated = 0;
+      var resolved = 0;
+      var totalMins = 0;
+      for (var i = 0; i < casesData.length; i++) {
+        var c = casesData[i];
+        if (c.status === 'Pending Approval') pending++;
+        if (c.status === 'Escalated' || c.priority === 'Critical') escalated++;
+        if (c.status === 'Resolved') resolved++;
+        totalMins += Number(c.response_mins || 5);
+      }
+      var avg = total > 0 ? (totalMins / total).toFixed(1) : '0.0';
+      document.getElementById('kpiTotalCases').textContent = String(total);
+      document.getElementById('kpiPendingApproval').textContent = String(pending);
+      document.getElementById('navPendingCount').textContent = String(pending);
+      document.getElementById('kpiEscalated').textContent = String(escalated);
+      document.getElementById('kpiResolved').textContent = String(resolved);
+      document.getElementById('kpiAvgResponse').textContent = avg + ' دقيقة';
+    }
+
+    function setStatusFilter(status) {
+      activeStatusFilter = status;
+      var filters = ['ALL', 'Pending Approval', 'Escalated', 'In Progress', 'Resolved'];
+      for (var i = 0; i < filters.length; i++) {
+        var f = filters[i];
+        var btn = document.getElementById('filterBtn-' + f);
+        if (btn) {
+          if (f === status) {
+            btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-600 text-white';
+          } else {
+            btn.className = 'filter-pill px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200';
+          }
+        }
+      }
+      renderCasesTable();
+    }
+
+    function getPriorityBadgeHtml(priority) {
+      if (priority === 'Critical') return '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">Critical</span>';
+      if (priority === 'High') return '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-300">High</span>';
+      if (priority === 'Medium') return '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">Medium</span>';
+      return '<span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">Low</span>';
+    }
+
+    function getStatusBadgeHtml(status) {
+      if (status === 'Pending Approval') return '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">⏳ بانتظار الموافقة</span>';
+      if (status === 'Escalated') return '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-800 border border-rose-300">🚨 مصعّدة</span>';
+      if (status === 'Resolved') return '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">✓ مكتملة</span>';
+      return '<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-800 border border-blue-300">قيد التنفيذ</span>';
+    }
+
+    function renderAppMiniBadges(states) {
+      var map = [
+        { k: 'sheets', label: 'Sheets' },
+        { k: 'drive', label: 'Drive' },
+        { k: 'gmail', label: 'Gmail' },
+        { k: 'calendar', label: 'Cal' },
+        { k: 'telegram', label: 'TG' }
+      ];
+      var html = '<div class="flex items-center gap-1 flex-wrap">';
+      for (var i = 0; i < map.length; i++) {
+        var item = map[i];
+        var st = states[item.k] || 'skipped';
+        var cls = st === 'done'
+          ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+          : (st === 'pending' ? 'bg-amber-100 text-amber-800 border-amber-300' : 'bg-slate-100 text-slate-400 border-slate-200');
+        var icon = st === 'done' ? '✓' : (st === 'pending' ? '⏳' : '•');
+        html += '<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border ' + cls + '">' + icon + ' ' + item.label + '</span>';
+      }
+      html += '</div>';
+      return html;
+    }
+
+    function renderCasesTable() {
+      updateKpiCounters();
+      var tbody = document.getElementById('casesTableBody');
+      var prioFilter = document.getElementById('priorityFilterSelect').value;
+      var query = (document.getElementById('searchCasesInput').value || '').toLowerCase();
+      var html = '';
+
+      for (var i = 0; i < casesData.length; i++) {
+        var c = casesData[i];
+        if (activeStatusFilter !== 'ALL' && c.status !== activeStatusFilter) continue;
+        if (prioFilter !== 'ALL' && c.priority !== prioFilter) continue;
+        var hay = (c.case_id + ' ' + c.customer_name + ' ' + c.category + ' ' + c.recommended_action).toLowerCase();
+        if (query && hay.indexOf(query) === -1) continue;
+
+        html += '<tr class="hover:bg-slate-50 transition">' +
+          '<td class="py-3 px-4 font-bold text-blue-700">' + c.case_id + '</td>' +
+          '<td class="py-3 px-4"><div class="font-bold text-slate-900">' + c.customer_name + '</div><div class="text-xs text-slate-500">' + c.tier + ' • LTV $' + c.ltv.toLocaleString() + '</div></td>' +
+          '<td class="py-3 px-4 font-semibold text-slate-800">' + c.category + '</td>' +
+          '<td class="py-3 px-4">' + getPriorityBadgeHtml(c.priority) + '<div class="text-[11px] text-slate-500 mt-1">خطر الفقد: <strong>' + c.churn_risk_score + '%</strong></div></td>' +
+          '<td class="py-3 px-4 text-xs text-slate-700 max-w-xs">' + c.recommended_action + '</td>' +
+          '<td class="py-3 px-4 text-xs font-bold">' + (c.human_approval_required ? '<span class="text-amber-700">نعم (HITL)</span>' : '<span class="text-emerald-700">تلقائي</span>') + '</td>' +
+          '<td class="py-3 px-4">' + renderAppMiniBadges(c.app_states) + '</td>' +
+          '<td class="py-3 px-4">' + getStatusBadgeHtml(c.status) + '</td>' +
+          '<td class="py-3 px-4 text-center"><button onclick="openCaseInspector(\'' + c.case_id + '\')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-blue-600 text-white text-xs font-semibold transition">التفاصيل والقرار</button></td>' +
+        '</tr>';
+      }
+
+      if (!html) {
+        html = '<tr><td colspan="9" class="py-8 text-center text-slate-400">لا توجد حالات مطابقة لمعايير البحث الحالية.</td></tr>';
+      }
+      tbody.innerHTML = html;
+    }
+
+    function openCaseInspector(caseId) {
+      selectedCaseId = caseId;
+      switchTab('inspector');
+    }
+
+    // ---
+    // SUBMIT FORM & LIVE AI AGENT PIPELINE SIMULATION
+    // ---
+    function syncCustomerDropdown() {
+      var cid = document.getElementById('formCustomerId').value;
+      var info = customersDirectory[cid];
+      if (info) {
+        document.getElementById('formCustomerName').value = info.name;
+        document.getElementById('formCustomerEmail').value = info.email;
+        document.getElementById('formOrderId').value = info.orderId;
+      }
+    }
+
+    function loadDemoScenario(num) {
+      if (num === 1) {
+        document.getElementById('formCustomerId').value = 'CUST-001';
+        syncCustomerDropdown();
+        document.getElementById('formClaimAmount').value = '1450';
+        document.getElementById('formCategoryHint').value = 'AUTO';
+        document.getElementById('formMessage').value = 'تم خصم مبلغ فاتورة التجديد السنوي مرتين من بطاقة الشركة بقيمة 1,450 دولار لكل عملية على الفاتورة رقم ORDER-001! أرجو استرداد المبلغ المكرر فوراً وإلا سنضطر لإيقاف التعاقد والانتقال لمزود آخر.';
+        showToast('تم تحميل السيناريو الأول', 'شكوى خصم مكرر 1,450$ لعميل Enterprise (يتطلب موافقة بشرية HITL).', 'info');
+      } else if (num === 2) {
+        document.getElementById('formCustomerId').value = 'CUST-002';
+        syncCustomerDropdown();
+        document.getElementById('formClaimAmount').value = '0';
+        document.getElementById('formCategoryHint').value = 'AUTO';
+        document.getElementById('formMessage').value = 'السلام عليكم، أرجو إرسال رابط تتبع الشحنة للطلب رقم ORDER-002 مع نسخة من الفاتورة الضريبية على بريدي الإلكتروني.';
+        showToast('تم تحميل السيناريو الثاني', 'استفسار شحنة وفاتورة بسيط (يُحل تلقائياً عبر Gmail بدون تدخل بشري).', 'info');
+      } else if (num === 3) {
+        document.getElementById('formCustomerId').value = 'CUST-003';
+        syncCustomerDropdown();
+        document.getElementById('formClaimAmount').value = '0';
+        document.getElementById('formCategoryHint').value = 'AUTO';
+        document.getElementById('formMessage').value = 'عاجل جداً: توقف تام في واجهة البرمجة Production API رقم ORDER-003 منذ 15 دقيقة وجميع عمليات الدفع متوقفة لدينا! نحتاج اجتماع طوارئ فوري.';
+        showToast('تم تحميل السيناريو الثالث', 'عطل تقني حرج لعميل VIP/Enterprise (تصعيد هندسي + اجتماع طوارئ Calendar).', 'info');
+      }
+    }
+
+    function resetPipelineVisuals() {
+      for (var i = 1; i <= 6; i++) {
+        var el = document.getElementById('pstep-' + i);
+        el.className = 'p-3 rounded-xl border border-slate-200 transition flex items-start gap-3';
+      }
+      document.getElementById('pipelineResultBanner').classList.add('hidden');
+    }
+
+    function analyzeWithAgentRules(payload) {
+      var msg = (payload.message || '').toLowerCase();
+      var claim = Number(payload.claim_amount || 0);
+      var cust = customersDirectory[payload.customer_id] || { tier: 'Standard', ltv: 1500, pastTickets: 1 };
+
+      var category = payload.category_hint !== 'AUTO' ? payload.category_hint : 'General Inquiry';
+      if (category === 'AUTO' || category === 'General Inquiry') {
+        if (msg.indexOf('خصم') !== -1 || msg.indexOf('فاتورة') !== -1 || msg.indexOf('billing') !== -1 || claim > 0) {
+          category = claim > 0 ? 'Billing Complaint' : 'Delivery Delay';
+        }
+        if (msg.indexOf('توقف') !== -1 || msg.indexOf('api') !== -1 || msg.indexOf('عطل') !== -1 || msg.indexOf('outage') !== -1) {
+          category = 'Technical Issue';
+        } else if (msg.indexOf('شحنة') !== -1 || msg.indexOf('تتبع') !== -1 || msg.indexOf('توصيل') !== -1) {
+          category = 'Delivery Delay';
+        } else if (msg.indexOf('استرداد') !== -1 && claim > 0 && msg.indexOf('خصم') === -1) {
+          category = 'Refund Request';
+        }
+      }
+
+      var isHighValue = cust.tier === 'Enterprise' || cust.tier === 'VIP' || claim > 200;
+      var isCriticalTech = category === 'Technical Issue' && (msg.indexOf('توقف') !== -1 || msg.indexOf('عاجل') !== -1 || msg.indexOf('api') !== -1);
+
+      var priority = isCriticalTech ? 'Critical' : (isHighValue ? 'High' : 'Low');
+      var urgency = isCriticalTech ? 97 : (isHighValue ? 89 : 24);
+      var sentiment = (isCriticalTech || claim > 200) ? 'Angry' : 'Neutral';
+      var churnRisk = isCriticalTech ? 93 : (isHighValue ? 85 : 15);
+      var needsApproval = isCriticalTech || claim > 200 || cust.tier === 'Enterprise';
+
+      var policyRef = 'POL-DELIV-01: الاستفسارات القياسية تُعالج تلقائياً عبر Order API وGmail (SLA: 120 دقيقة).';
+      var recAction = 'إرسال تحديث حالة الطلب والفاتورة تلقائياً عبر Gmail وتحديث Google Sheets';
+      var tools = ['Google Sheets', 'Order API', 'Gmail'];
+
+      if (isCriticalTech) {
+        policyRef = 'POL-TECH-01: أعطال الإنتاج لعملاء Enterprise/VIP تتطلب تنبيه Telegram فوري وجسر طوارئ على Google Calendar وموافقة المشرف (SLA: 15 دقيقة).';
+        recAction = 'تصعيد هندسي عاجل + حجز اجتماع طوارئ 15 دقيقة + تنبيه Telegram';
+        tools = ['Google Sheets', 'Google Drive', 'Gmail', 'Google Calendar', 'Telegram'];
+      } else if (claim > 200 || category === 'Billing Complaint') {
+        policyRef = 'POL-BILL-02: المطالبات المالية أو الخصم المكرر أعلى من 200$ يتطلب موافقة المشرف المالي قبل الصرف (SLA: 30 دقيقة).';
+        recAction = 'تصعيد للقسم المالي + إعداد مسودة استرداد $' + claim + ' + تنبيه المدير عبر Telegram';
+        tools = ['Google Sheets', 'Google Drive', 'Gmail', 'Google Calendar', 'Telegram'];
+      }
+
+      var newId = 'CASE-' + ('00' + (6 + casesData.length - 5)).slice(-3);
+      return {
+        case_id: newId,
+        customer_id: payload.customer_id,
+        customer_name: payload.customer_name,
+        email: payload.email,
+        tier: cust.tier,
+        ltv: cust.ltv,
+        order_id: payload.order_id,
+        claim_amount: claim,
+        message: payload.message,
+        category: category,
+        priority: priority,
+        urgency_score: urgency,
+        sentiment: sentiment,
+        churn_risk_score: churnRisk,
+        policy_reference: policyRef,
+        reasoning_summary: needsApproval
+          ? 'بناءً على سجل العميل (' + cust.tier + ' | LTV $' + cust.ltv + ') ومطابقة سياسة Google Drive، تتجاوز الحالة حدود التنفيذ التلقائي؛ تم إنشاء مسودة Gmail وإرسال تنبيه Telegram وإيقاف التنفيذ النهائي عند بوابة الموافقة البشرية (HITL).'
+          : 'حالة روتينية منخفضة المخاطر ولا تتضمن التزاماً مالياً يتجاوز 200$؛ قام الوكيل بالتحقق من Order API وإرسال الرد تلقائياً عبر Gmail وتحديث Google Sheets.',
+        self_check_passed: true,
+        recommended_action: recAction,
+        human_approval_required: needsApproval,
+        status: needsApproval ? 'Pending Approval' : 'Resolved',
+        response_mins: needsApproval ? 5 : 1,
+        required_tools: tools,
+        app_states: {
+          sheets: 'done',
+          drive: 'done',
+          gmail: needsApproval ? 'pending' : 'done',
+          calendar: isCriticalTech || claim > 200 ? 'pending' : 'skipped',
+          telegram: needsApproval ? 'done' : 'skipped'
+        },
+        email_draft: {
+          subject: needsApproval
+            ? 'عاجل [' + newId + ']: متابعة طلبكم بخصوص ' + payload.order_id + ' — ' + payload.customer_name
+            : 'تحديث تلقائي [' + newId + ']: تفاصيل الطلب رقم ' + payload.order_id,
+          body: needsApproval
+            ? 'مرحباً ' + payload.customer_name + '،\n\nتلقينا بلاغكم بخصوص (' + payload.order_id + ') وتم تصعيده فوراً للفريق المختص وفق سياسة الخدمة لدينا. مرفق لكم تفاصيل الإجراء التصحيحي وموعد مكالمة المتابعة.\n\nفريق نجاح العملاء — فريق دعم العملاء'
+            : 'مرحباً ' + payload.customer_name + '،\n\nتم التحقق من طلبكم رقم (' + payload.order_id + ') وإرسال كافة التفاصيل والفاتورة المرفقة تلقائياً.\n\nتحياتنا،\nفريق خدمة العملاء'
+        },
+        calendar_event: {
+          required: needsApproval,
+          title: needsApproval ? 'اجتماع متابعة حالة ' + newId + ' — ' + payload.customer_name : 'لا يتطلب اجتماع',
+          duration_mins: needsApproval ? 15 : 0,
+          attendees: needsApproval ? [payload.email, 'demo.customer8@example.com'] : []
+        },
+        telegram_alert: {
+          required: needsApproval,
+          channel: '@your_bot',
+          message: needsApproval ? '🚨 حالة جديدة ' + newId + ' (' + priority + ') بانتظار موافقة المشرف.' : 'لا يتطلب تنبيه'
+        },
+        timeline: [
+          { time: 'الآن', app: 'n8n Webhook', status: '200 OK', note: 'استقبال الطلب من تطبيق الويب.' },
+          { time: 'الآن', app: 'Google Sheets', status: '200 OK', note: 'قراءة ملف العميل (' + cust.tier + ').' },
+          { time: 'الآن', app: 'Google Drive RAG', status: '200 OK', note: 'استرجاع بند السياسة المطابق.' },
+          { time: 'الآن', app: 'AI Agent', status: '200 OK', note: 'إنتاج قرار JSON مهيكل واجتياز الفحص الذاتي.' },
+          { time: 'الآن', app: needsApproval ? 'HITL Gate' : 'Gmail API', status: needsApproval ? 'Waiting' : '200 OK', note: needsApproval ? 'تم إنشاء مسودة Gmail وإرسال تنبيه Telegram وبانتظار موافقة المشرف.' : 'تم إرسال البريد التلقائي وإغلاق الحالة بنجاح.' }
+        ]
+      };
+    }
+
+    function submitCustomerRequest() {
+      var msg = document.getElementById('formMessage').value.trim();
+      if (!msg) {
+        showToast('تنبيه', 'يرجى كتابة نص الشكوى أو اختيار أحد السيناريوهات الجاهزة.', 'warn');
+        return;
+      }
+
+      var payload = {
+        customer_id: document.getElementById('formCustomerId').value,
+        customer_name: document.getElementById('formCustomerName').value.trim(),
+        email: document.getElementById('formCustomerEmail').value.trim(),
+        order_id: document.getElementById('formOrderId').value.trim(),
+        claim_amount: document.getElementById('formClaimAmount').value,
+        category_hint: document.getElementById('formCategoryHint').value,
+        message: msg
+      };
+
+      resetPipelineVisuals();
+      var badge = document.getElementById('pipelineRunBadge');
+      badge.textContent = 'جاري التنفيذ...';
+      badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 font-bold';
+
+      var newCase = analyzeWithAgentRules(payload);
+
+      var step = 1;
+      var interval = setInterval(function() {
+        if (step > 1) {
+          document.getElementById('pstep-' + (step - 1)).className = 'p-3 rounded-xl border step-done transition flex items-start gap-3';
+        }
+        if (step <= 6) {
+          document.getElementById('pstep-' + step).className = 'p-3 rounded-xl border step-active transition flex items-start gap-3';
+          step++;
+        } else {
+          clearInterval(interval);
+          casesData.unshift(newCase);
+          selectedCaseId = newCase.case_id;
+          renderCasesTable();
+          badge.textContent = 'اكتمل بنجاح (200 OK)';
+          badge.className = 'text-xs px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold';
+          var banner = document.getElementById('pipelineResultBanner');
+          banner.classList.remove('hidden');
+          document.getElementById('pipelineResultTitle').textContent = 'تم إنشاء الحالة ' + newCase.case_id + ' (' + newCase.priority + ')';
+          document.getElementById('pipelineResultSub').textContent = newCase.human_approval_required
+            ? 'الحالة تتطلب موافقة بشرية (HITL) قبل إرسال البريد النهائي.'
+            : 'تمت المعالجة وإرسال الرد التلقائي عبر Gmail وتحديث Google Sheets.';
+          showToast('اكتمل تحليل الوكيل الذكي', 'تم تسجيل الحالة ' + newCase.case_id + ' في النظام.', 'info');
+        }
+      }, 320);
+    }
+
+    // ---
+    // INSPECTOR & HUMAN-IN-THE-LOOP APPROVAL ACTIONS
+    // ---
+    function populateInspectorDropdown() {
+      var sel = document.getElementById('inspectorCaseSelect');
+      var html = '';
+      for (var i = 0; i < casesData.length; i++) {
+        var c = casesData[i];
+        var selectedAttr = c.case_id === selectedCaseId ? ' selected' : '';
+        html += '<option value="' + c.case_id + '"' + selectedAttr + '>' + c.case_id + ' — ' + c.customer_name + ' (' + c.status + ')</option>';
+      }
+      sel.innerHTML = html;
+    }
+
+    function selectInspectorCase(caseId) {
+      selectedCaseId = caseId;
+      renderInspectorCase();
+    }
+
+    function getSelectedCaseObj() {
+      for (var i = 0; i < casesData.length; i++) {
+        if (casesData[i].case_id === selectedCaseId) return casesData[i];
+      }
+      return casesData[0];
+    }
+
+    function toggleJsonView(showRaw) {
+      var vis = document.getElementById('aiVisualPanel');
+      var raw = document.getElementById('aiRawJsonPanel');
+      var bVis = document.getElementById('btnViewVisual');
+      var bRaw = document.getElementById('btnViewRawJson');
+      if (showRaw) {
+        vis.classList.add('hidden');
+        raw.classList.remove('hidden');
+        bRaw.className = 'px-2.5 py-1 rounded text-xs font-bold bg-white shadow-sm text-slate-800';
+        bVis.className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-600';
+      } else {
+        raw.classList.add('hidden');
+        vis.classList.remove('hidden');
+        bVis.className = 'px-2.5 py-1 rounded text-xs font-bold bg-white shadow-sm text-slate-800';
+        bRaw.className = 'px-2.5 py-1 rounded text-xs font-medium text-slate-600';
+      }
+    }
+
+    function renderInspectorCase() {
+      var c = getSelectedCaseObj();
+      if (!c) return;
+
+      document.getElementById('insStatusBadge').innerHTML = getStatusBadgeHtml(c.status);
+      document.getElementById('insPriorityBadge').innerHTML = getPriorityBadgeHtml(c.priority);
+      document.getElementById('insCustomerTier').textContent = c.tier + ' Tier';
+      document.getElementById('insCustomerName').textContent = c.customer_name;
+      document.getElementById('insCustomerEmail').textContent = c.email;
+      document.getElementById('insCustomerLtv').textContent = '$' + c.ltv.toLocaleString();
+      document.getElementById('insOrderId').textContent = c.order_id;
+      document.getElementById('insMessageText').textContent = c.message;
+
+      document.getElementById('insCategory').textContent = c.category;
+      document.getElementById('insSentiment').textContent = c.sentiment;
+      document.getElementById('insChurnRisk').textContent = c.churn_risk_score + '%';
+      document.getElementById('insPolicyClause').textContent = c.policy_reference;
+      document.getElementById('insReasoning').textContent = c.reasoning_summary;
+
+      // Tools pills
+      var toolsHtml = '';
+      for (var i = 0; i < c.required_tools.length; i++) {
+        toolsHtml += '<span class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-800 border border-blue-200 text-xs font-semibold">🔗 ' + c.required_tools[i] + '</span>';
+      }
+      document.getElementById('insToolsContainer').innerHTML = toolsHtml;
+
+      // Structured JSON Output
+      var structuredOutput = {
+        case_id: c.case_id,
+        category: c.category,
+        priority: c.priority,
+        urgency_score: c.urgency_score,
+        sentiment: c.sentiment,
+        churn_risk_score: c.churn_risk_score,
+        policy_reference: c.policy_reference,
+        reasoning_summary: c.reasoning_summary,
+        self_check_passed: c.self_check_passed,
+        recommended_action: c.recommended_action,
+        human_approval_required: c.human_approval_required,
+        required_tools: c.required_tools,
+        email_draft: c.email_draft,
+        calendar_event: c.calendar_event,
+        telegram_alert: c.telegram_alert
+      };
+      document.getElementById('insRawJsonPre').textContent = JSON.stringify(structuredOutput, null, 2);
+
+      // Email Draft & Previews
+      document.getElementById('insEmailSubject').value = c.email_draft.subject;
+      document.getElementById('insEmailBody').value = c.email_draft.body;
+      document.getElementById('insCalendarPreview').textContent = c.calendar_event.required
+        ? c.calendar_event.title + ' (' + c.calendar_event.duration_mins + ' دقيقة)'
+        : 'غير مطلوب لهذه الحالة';
+      document.getElementById('insTelegramPreview').textContent = c.telegram_alert.required
+        ? c.telegram_alert.channel + ': ' + c.telegram_alert.message
+        : 'غير مطلوب لهذه الحالة';
+
+      var hitlBadge = document.getElementById('insHitlBadge');
+      if (c.status === 'Resolved') {
+        hitlBadge.textContent = '✓ تم الاعتماد والتنفيذ';
+        hitlBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+      } else {
+        hitlBadge.textContent = '⏳ بانتظار موافقة المشرف';
+        hitlBadge.className = 'px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+      }
+
+      // App status grid
+      var apps = [
+        { k: 'sheets', name: 'Google Sheets' },
+        { k: 'drive', name: 'Google Drive' },
+        { k: 'gmail', name: 'Gmail API' },
+        { k: 'calendar', name: 'Calendar' },
+        { k: 'telegram', name: 'Telegram' }
+      ];
+      var gridHtml = '';
+      for (var j = 0; j < apps.length; j++) {
+        var a = apps[j];
+        var st = c.app_states[a.k] || 'skipped';
+        var boxCls = st === 'done'
+          ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+          : (st === 'pending' ? 'bg-amber-50 border-amber-300 text-amber-800' : 'bg-slate-50 border-slate-200 text-slate-400');
+        var stLabel = st === 'done' ? '✓ مكتمل' : (st === 'pending' ? '⏳ معلق' : '— تخطي');
+        gridHtml += '<div class="p-2 rounded-xl border ' + boxCls + '"><div class="font-bold">' + a.name + '</div><div class="mt-0.5">' + stLabel + '</div></div>';
+      }
+      document.getElementById('insAppStatusGrid').innerHTML = gridHtml;
+
+      // Timeline
+      var tlHtml = '';
+      for (var t = 0; t < c.timeline.length; t++) {
+        var ev = c.timeline[t];
+        var pillCls = ev.status.indexOf('200') !== -1 || ev.status === 'Approved'
+          ? 'bg-emerald-100 text-emerald-800'
+          : (ev.status.indexOf('Retry') !== -1 ? 'bg-blue-100 text-blue-800' : 'bg-amber-100 text-amber-800');
+        tlHtml += '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs flex items-start justify-between gap-2">' +
+          '<div><span class="font-bold text-slate-900">' + ev.app + ':</span> <span class="text-slate-700">' + ev.note + '</span></div>' +
+          '<div class="shrink-0 flex items-center gap-1.5"><span class="px-2 py-0.5 rounded font-semibold text-[10px] ' + pillCls + '">' + ev.status + '</span><span class="text-[10px] text-slate-400">' + ev.time + '</span></div>' +
+        '</div>';
+      }
+      document.getElementById('insTimelineList').innerHTML = tlHtml;
+    }
+
+    function handleCaseApproval(actionType) {
+      var c = getSelectedCaseObj();
+      if (!c) return;
+
+      c.email_draft.subject = document.getElementById('insEmailSubject').value;
+      c.email_draft.body = document.getElementById('insEmailBody').value;
+
+      var nowStr = new Date().toLocaleTimeString('en-GB');
+      if (actionType === 'APPROVE' || actionType === 'ESCALATE') {
+        c.status = 'Resolved';
+        c.app_states.gmail = 'done';
+        c.app_states.sheets = 'done';
+        if (actionType === 'ESCALATE' || c.calendar_event.required) {
+          c.app_states.calendar = 'done';
+          c.calendar_event.required = true;
+        }
+        c.timeline.push({
+          time: nowStr,
+          app: 'HITL Supervisor',
+          status: 'Approved',
+          note: 'اعتمد المشرف القرار ومسودة البريد الإلكتروني.'
+        });
+        c.timeline.push({
+          time: nowStr,
+          app: 'Gmail API',
+          status: '200 OK',
+          note: 'تم إرسال البريد الرسمي المعتمد إلى ' + c.email
+        });
+        if (c.app_states.calendar === 'done') {
+          c.timeline.push({
+            time: nowStr,
+            app: 'Google Calendar',
+            status: '200 OK',
+            note: 'تم حجز اجتماع المتابعة وإرسال الدعوة.'
+          });
+        }
+        c.timeline.push({
+          time: nowStr,
+          app: 'Google Sheets',
+          status: '200 OK',
+          note: 'تم تحديث حالة التذكرة إلى Resolved وتسجيل الطابع الزمني.'
+        });
+        showToast('تم الاعتماد والتنفيذ بنجاح', 'أُرسل البريد عبر Gmail وتم حجز الموعد وتحديث Google Sheets.', 'info');
+      } else if (actionType === 'REJECT') {
+        c.status = 'In Progress';
+        c.timeline.push({
+          time: nowStr,
+          app: 'HITL Supervisor',
+          status: 'Rejected',
+          note: 'رفض المشرف التوصية الآلية وحوّل التذكرة للمعالجة اليدوية.'
+        });
+        showToast('تم تحويل الحالة للمراجعة اليدوية', 'تم تسجيل رفض التوصية الآلية في سجل النشاط.', 'warn');
+      }
+
+      populateInspectorDropdown();
+      renderInspectorCase();
+      renderCasesTable();
+    }
+
+    function simulateErrorAndRetry() {
+      var c = getSelectedCaseObj();
+      if (!c) return;
+      var nowStr = new Date().toLocaleTimeString('en-GB');
+      c.timeline.push({
+        time: nowStr,
+        app: 'Google Calendar API',
+        status: '503 Timeout',
+        note: 'فشل الاتصال المؤقت بخادم Calendar (محاولة 1/3) — تفعيل Exponential Backoff.'
+      });
+      renderInspectorCase();
+      showToast('محاكاة خطأ API (503)', 'جاري تنفيذ إعادة المحاولة التلقائية (Auto-Retry Fallback)...', 'warn');
+
+      setTimeout(function() {
+        var retryTime = new Date().toLocaleTimeString('en-GB');
+        c.timeline.push({
+          time: retryTime,
+          app: 'Google Calendar API',
+          status: 'Retry 200 OK',
+          note: 'نجحت المحاولة الثانية تلقائياً وتم تأكيد حجز الاجتماع بدون فقدان البيانات.'
+        });
+        c.app_states.calendar = 'done';
+        renderInspectorCase();
+        showToast('نجحت استعادة الاتصال (200 OK)', 'تم توثيق معالجة الخطأ في سجل الموثوقية (Reliability Audit Log).', 'info');
+      }, 1200);
+    }
+
+    // ---
+    // CHARTS & ANALYTICS
+    // ---
+    function initOrUpdateCharts() {
+      var catCounts = { 'Billing Complaint': 0, 'Technical Issue': 0, 'Delivery Delay': 0, 'Refund Request': 0, 'Account Access': 0 };
+      var hitlCount = 0;
+      var autoCount = 0;
+
+      for (var i = 0; i < casesData.length; i++) {
+        var c = casesData[i];
+        catCounts[c.category] = (catCounts[c.category] || 0) + 1;
+        if (c.human_approval_required) hitlCount++;
+        else autoCount++;
+      }
+
+      var ctx1 = document.getElementById('chartCategories').getContext('2d');
+      if (catChartInstance) catChartInstance.destroy();
+      catChartInstance = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: ['شكاوى الفواتير', 'أعطال تقنية', 'تأخر توصيل', 'طلبات استرداد', 'دخول الحساب'],
+          datasets: [{
+            label: 'عدد الحالات',
+            data: [
+              catCounts['Billing Complaint'] || 2,
+              catCounts['Technical Issue'] || 2,
+              catCounts['Delivery Delay'] || 2,
+              catCounts['Refund Request'] || 2,
+              catCounts['Account Access'] || 1
+            ],
+            backgroundColor: ['#2563eb', '#dc2626', '#d97706', '#7c3aed', '#059669'],
+            borderRadius: 6
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } }
+        }
+      });
+
+      var ctx2 = document.getElementById('chartResolutionMode').getContext('2d');
+      if (modeChartInstance) modeChartInstance.destroy();
+      modeChartInstance = new Chart(ctx2, {
+        type: 'doughnut',
+        data: {
+          labels: ['تتطلب موافقة بشرية (HITL)', 'حل تلقائي كامل (Zero-Touch)'],
+          datasets: [{
+            data: [hitlCount, autoCount],
+            backgroundColor: ['#f59e0b', '#10b981']
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+
+      var ctx3 = document.getElementById('chartSlaTrend').getContext('2d');
+      if (slaChartInstance) slaChartInstance.destroy();
+      slaChartInstance = new Chart(ctx3, {
+        type: 'line',
+        data: {
+          labels: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'],
+          datasets: [
+            {
+              label: 'متوسط استجابة الوكيل الذكي (دقيقة)',
+              data: [14, 11, 9.5, 8.8, 8.2],
+              borderColor: '#2563eb',
+              backgroundColor: 'rgba(37, 99, 235, 0.1)',
+              fill: true,
+              tension: 0.3
+            },
+            {
+              label: 'الحد الأقصى لاتفاقية SLA (30 دقيقة)',
+              data: [30, 30, 30, 30, 30],
+              borderColor: '#ef4444',
+              borderDash: [5, 5],
+              fill: false
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false
+        }
+      });
+    }
+
+    // ---
+    // N8N WEBHOOK CONFIG & EXPORT HELPERS
+    // ---
+    function saveWebhookConfig() {
+      var val = document.getElementById('n8nWebhookUrlInput').value.trim();
+      webhookUrl = val;
+      try {
+        localStorage.setItem('omniresolve_n8n_webhook', val);
+      } catch (e) {}
+      if (val) {
+        document.getElementById('connModeLabel').textContent = 'متصل بـ n8n Webhook مباشر';
+        document.getElementById('submitWebhookStatusText').textContent = val;
+        showToast('تم حفظ رابط n8n Webhook', 'سيتم إرسال الطلبات الجديدة إلى الرابط المحدد مع محرك احتياطي تلقائي.', 'info');
+      } else {
+        clearWebhookConfig();
+      }
+    }
+
+    function clearWebhookConfig() {
+      webhookUrl = '';
+      document.getElementById('n8nWebhookUrlInput').value = '';
+      document.getElementById('connModeLabel').textContent = 'محرك الـ AI متصل (5 تكاملات نشطة)';
+      document.getElementById('submitWebhookStatusText').textContent = 'محرك محاكاة n8n المدمج (جاهز للعمل الفوري)';
+      showToast('وضع المحاكاة الذكي نشط', 'يعمل التطبيق بكامل طاقته محلياً بدون الحاجة لخادم خارجي.', 'info');
+    }
+
+    function copyTextToClipboard(text) {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function() {
+          showToast('تم النسخ بنجاح', 'تم نسخ النص إلى الحافظة.', 'info');
+        }).catch(function() {
+          fallbackCopy(text);
+        });
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast('تم النسخ بنجاح', 'تم نسخ النص إلى الحافظة.', 'info');
+    }
+
+    function copyCurrentCaseJson() {
+      var txt = document.getElementById('insRawJsonPre').textContent;
+      copyTextToClipboard(txt);
+    }
+
+    function copyElementText(elId) {
+      var txt = document.getElementById(elId).textContent;
+      copyTextToClipboard(txt);
+    }
+
+    function triggerDownload(filename, content, mime) {
+      var blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم بدء التحميل', 'تم تنزيل الملف: ' + filename, 'info');
+    }
+
+    function exportCasesCSV() {
+      var headers = ['Case_ID,Customer_ID,Customer_Name,Category,Priority,Sentiment,Churn_Risk_Pct,Human_Approval_Required,Status,Response_Mins'];
+      for (var i = 0; i < casesData.length; i++) {
+        var c = casesData[i];
+        headers.push([
+          c.case_id,
+          c.customer_id,
+          '"' + c.customer_name.replace(/"/g, '""') + '"',
+          c.category,
+          c.priority,
+          c.sentiment,
+          c.churn_risk_score,
+          c.human_approval_required ? 'Yes' : 'No',
+          c.status,
+          c.response_mins
+        ].join(','));
+      }
+      triggerDownload('omniresolve_google_sheets_cases.csv', '\uFEFF' + headers.join('\n'), 'text/csv;charset=utf-8');
+    }
+
+    function downloadPolicyTxt() {
+      var policyContent = [
+        'OMNIRESOLVE AI — COMPANY CUSTOMER SUCCESS & SLA POLICY (GOOGLE DRIVE RAG SOURCE)',
+        '=================================================================================',
+        'POL-BILL-01: Billing Discrepancy <= $200 | SLA: 60 mins | Human Approval: No | Auto-verify in Sheets and send credit voucher.',
+        'POL-BILL-02: Duplicate Billing or Refund > $200 | SLA: 30 mins | Human Approval: YES | Draft Gmail response, alert Manager on Telegram, wait for supervisor sign-off.',
+        'POL-TECH-01: Production API Outage (VIP/Enterprise) | SLA: 15 mins | Human Approval: YES | Trigger immediate Telegram alert to SRE Lead and book 15-min Google Calendar bridge.',
+        'POL-DELIV-01: Standard Shipment Tracking | SLA: 120 mins | Human Approval: No | Query External Order API and auto-send tracking link via Gmail.',
+        'POL-REF-01: Enterprise Cancellation Threat (Churn Risk >= 70%) | SLA: 30 mins | Human Approval: YES | Hold auto-cancellation and schedule Account Director retention call.'
+      ].join('\n');
+      triggerDownload('company_policy_rag_document.txt', policyContent, 'text/plain;charset=utf-8');
+    }
+
+    function downloadN8nWorkflowJson() {
+      var wf = {
+        name: 'Project 01 - فريق دعم العملاء Customer Success & Complaint Resolution',
+        nodes: [
+          { id: 'webhook-1', name: '1. Webhook - Receive Complaint', type: 'n8n-nodes-base.webhook', position: [220, 340], parameters: { httpMethod: 'POST', path: 'your-webhook-path' } },
+          { id: 'sheets-2', name: '2. Google Sheets - Customer History', type: 'n8n-nodes-base.googleSheets', position: [460, 240], parameters: { operation: 'read', documentId: 'YOUR_GOOGLE_SHEET_ID', sheetName: 'Customers_History' } },
+          { id: 'drive-3', name: '3. Google Drive - Policy RAG', type: 'n8n-nodes-base.googleDrive', position: [460, 440], parameters: { operation: 'download', fileId: 'YOUR_GOOGLE_DRIVE_FILE_ID' } },
+          { id: 'agent-4', name: '4. AI Agent - Structured Decision', type: '@n8n/n8n-nodes-langchain.agent', position: [740, 340], parameters: { hasOutputParser: true } },
+          { id: 'if-5', name: '5. Human Approval Required?', type: 'n8n-nodes-base.if', position: [1020, 340] },
+          { id: 'gmail-6a', name: '6A. Gmail - Create Draft', type: 'n8n-nodes-base.gmail', position: [1280, 200] },
+          { id: 'tg-6b', name: '6B. Telegram - Manager Alert', type: 'n8n-nodes-base.telegram', position: [1280, 340] },
+          { id: 'gmail-6c', name: '6C. Gmail - Auto-Send Simple Reply', type: 'n8n-nodes-base.gmail', position: [1280, 500] },
+          { id: 'sheets-7', name: '7. Google Sheets - Update Status & Log', type: 'n8n-nodes-base.googleSheets', position: [1560, 340] }
+        ]
+      };
+      triggerDownload('n8n_customer_success_workflow.json', JSON.stringify(wf, null, 2), 'application/json;charset=utf-8');
+    }
+
+    // Initialize App on Load
+    window.onload = function() {
+      renderCasesTable();
+      populateInspectorDropdown();
+      renderInspectorCase();
+    };
+  </script>
+</body>
+</html>

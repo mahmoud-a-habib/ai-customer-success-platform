@@ -23,4 +23,12 @@ Demo data only.
 ![Analytics](screenshots/03-analytics.png)
 ![Submit simulation](screenshots/04-submit-simulation.png)
 
+## Code
 
+Sanitized source is in [`src/`](src/):
+
+- `src/support_dashboard.html` — the support dashboard UI
+- `src/n8n_workflow.json` — the n8n workflow (importable into n8n)
+- `src/SETUP.md` — setup notes and the placeholders to replace with your own values
+
+All sample data is fictional, and resource IDs (Google Sheets/Drive, Telegram, webhook) are placeholders.

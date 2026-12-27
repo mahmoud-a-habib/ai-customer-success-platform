@@ -1,0 +1,404 @@
+{
+  "name": "Customer Support AI Workflow - Mahmoud",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-webhook-path",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "b1a2c3d4-0001",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Customers",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Customer_ID",
+              "lookupValue": "={{ $json.body.customer_id }}"
+            }
+          ]
+        }
+      },
+      "id": "b1a2c3d4-0002",
+      "name": "Get Customer History",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        480,
+        220
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_DRIVE_FILE_ID",
+          "mode": "id"
+        }
+      },
+      "id": "b1a2c3d4-0003",
+      "name": "Get Company Policy",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        480,
+        420
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "agent": "conversationalAgent",
+        "promptType": "define",
+        "text": "=Ticket Data:\nCustomer: {{ $node[\"Webhook\"].json.body.customer_name }}\nEmail: {{ $node[\"Webhook\"].json.body.email }}\nPlan: {{ $node[\"Get Customer History\"].json.Plan || 'Standard' }}\nOrder ID: {{ $node[\"Webhook\"].json.body.order_id }}\nMessage: {{ $node[\"Webhook\"].json.body.message }}\n\nAnalyze the ticket and return the JSON decision.",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "You are a customer support AI agent. Analyze the ticket, check customer history and company policy, and return structured JSON containing: category, priority, sentiment, reasoning_summary, recommended_action, human_approval_required, required_tools, and email_draft."
+        }
+      },
+      "id": "b1a2c3d4-0004",
+      "name": "AI Support Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        740,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.output.human_approval_required }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "id": "b1a2c3d4-0005",
+      "name": "Needs Approval?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "draft",
+        "operation": "create",
+        "subject": "={{ $node[\"AI Support Agent\"].json.output.email_draft.subject }}",
+        "message": "={{ $node[\"AI Support Agent\"].json.output.email_draft.body }}",
+        "options": {
+          "sendTo": "={{ $node[\"Webhook\"].json.body.email }}"
+        }
+      },
+      "id": "b1a2c3d4-0006",
+      "name": "Create Gmail Draft",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1260,
+        180
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=New High Priority Ticket: {{ $node[\"Webhook\"].json.body.case_id }}\nCustomer: {{ $node[\"Webhook\"].json.body.customer_name }}\nCategory: {{ $node[\"AI Support Agent\"].json.output.category }}\nAction: {{ $node[\"AI Support Agent\"].json.output.recommended_action }}"
+      },
+      "id": "b1a2c3d4-0007",
+      "name": "Telegram Manager Alert",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1260,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $node[\"Webhook\"].json.body.email }}",
+        "subject": "={{ $node[\"AI Support Agent\"].json.output.email_draft.subject }}",
+        "message": "={{ $node[\"AI Support Agent\"].json.output.email_draft.body }}"
+      },
+      "id": "b1a2c3d4-0008",
+      "name": "Send Auto Reply",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1260,
+        480
+      ],
+      "retryOnFail": true,
+      "maxTries": 2
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Cases",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Case_ID": "={{ $node[\"Webhook\"].json.body.case_id }}",
+            "Customer_Name": "={{ $node[\"Webhook\"].json.body.customer_name }}",
+            "Category": "={{ $node[\"AI Support Agent\"].json.output.category }}",
+            "Priority": "={{ $node[\"AI Support Agent\"].json.output.priority }}",
+            "Recommended_Action": "={{ $node[\"AI Support Agent\"].json.output.recommended_action }}",
+            "Approval_Required": "={{ $node[\"AI Support Agent\"].json.output.human_approval_required ? 'Yes' : 'No' }}",
+            "Status": "={{ $node[\"AI Support Agent\"].json.output.human_approval_required ? 'Pending Approval' : 'Resolved' }}"
+          }
+        }
+      },
+      "id": "b1a2c3d4-0009",
+      "name": "Update Cases Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1520,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'ok', result: $node[\"AI Support Agent\"].json.output }) }}"
+      },
+      "id": "b1a2c3d4-0010",
+      "name": "Respond to Web App",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "your-approval-webhook-path",
+        "responseMode": "lastNode"
+      },
+      "id": "b1a2c3d4-0011",
+      "name": "Approval Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        240,
+        640
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.body.email }}",
+        "subject": "={{ $json.body.subject }}",
+        "message": "={{ $json.body.body }}"
+      },
+      "id": "b1a2c3d4-0012",
+      "name": "Send Approved Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        520,
+        580
+      ]
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "primary",
+          "mode": "list"
+        },
+        "start": "={{ $json.body.meeting_start }}",
+        "end": "={{ $json.body.meeting_end }}",
+        "additionalFields": {
+          "summary": "={{ $json.body.meeting_title }}",
+          "attendees": [
+            "={{ $json.body.email }}"
+          ]
+        }
+      },
+      "id": "b1a2c3d4-0013",
+      "name": "Schedule Follow-up Call",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        720
+      ]
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Get Customer History",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Get Company Policy",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Customer History": {
+      "main": [
+        [
+          {
+            "node": "AI Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Company Policy": {
+      "main": [
+        [
+          {
+            "node": "AI Support Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Support Agent": {
+      "main": [
+        [
+          {
+            "node": "Needs Approval?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs Approval?": {
+      "main": [
+        [
+          {
+            "node": "Create Gmail Draft",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Telegram Manager Alert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Send Auto Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Gmail Draft": {
+      "main": [
+        [
+          {
+            "node": "Update Cases Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Manager Alert": {
+      "main": [
+        [
+          {
+            "node": "Update Cases Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Auto Reply": {
+      "main": [
+        [
+          {
+            "node": "Update Cases Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Cases Sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Web App",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approval Webhook": {
+      "main": [
+        [
+          {
+            "node": "Send Approved Email",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Schedule Follow-up Call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
