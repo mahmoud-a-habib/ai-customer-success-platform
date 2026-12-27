@@ -1,2 +1,15 @@
-# ai-customer-success-platform
-AI decision agent for support tickets: classification, auto-replies, and human approval for high-priority cases (n8n)
+# AI Customer Success & Complaint Resolution Platform
+
+A web support dashboard connected to an n8n workflow with an AI decision agent.
+
+## What it does
+
+- Reads customer history and refund/SLA policies before deciding
+- Classifies each ticket by category, priority, and sentiment with structured JSON output
+- Auto-replies to simple cases by email
+- Pauses high-priority or large-refund cases for human approval
+- Sends manager alerts on Telegram and schedules follow-up calls
+
+## Tech
+
+n8n · AI agents · JavaScript · Google Sheets · Google Drive · Gmail · Telegram · Google Calendar
