@@ -14,6 +14,25 @@ A web support dashboard connected to an n8n workflow with an AI decision agent.
 
 n8n · AI agents · JavaScript · Google Sheets · Google Drive · Gmail · Telegram · Google Calendar
 
+## Architecture
+
+A support dashboard submits tickets to an n8n workflow, where an AI decision agent first reads the customer's history and the refund/SLA policies, then classifies the ticket with structured JSON output. Simple cases are answered automatically by email, while high-priority or large-refund cases pause for human approval, with a Telegram alert to the manager and a follow-up call scheduled on Google Calendar.
+
+```mermaid
+flowchart TD
+    A[Support dashboard] --> B[Customer ticket]
+    B --> C[n8n workflow]
+    C --> D[AI decision agent]
+    D --> E[Customer history and refund or SLA policies<br/>Google Sheets and Drive]
+    E --> D
+    D --> F[Classification JSON<br/>category, priority, sentiment]
+    F --> G{Simple case?}
+    G -->|Yes| H[Auto-reply by email via Gmail]
+    G -->|High priority or large refund| I[Human approval]
+    I --> J[Telegram manager alert]
+    I --> K[Follow-up call on Google Calendar]
+```
+
 ## Screenshots
 
 Demo data only.
